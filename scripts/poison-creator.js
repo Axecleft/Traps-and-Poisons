@@ -128,7 +128,7 @@ export function partsToAction(parts) {
   const out = [];
   for (const p of parts) {
     if (p.kind === "ability") out.push(`AbilityDamage ${p.ability} ${p.amount} on target;`);
-    else if (p.kind === "drain") out.push(`Update subtract data.abilities.${p.ability}.value to ${p.amount} on target;`);
+    else if (p.kind === "drain") out.push(`AbilityDrain ${p.ability} ${p.amount} on target;`); // D35E ability drain (not a lower base score)
     else if (p.kind === "hp") out.push(`Update subtract data.attributes.hp.value to ${p.amount} on target;`);
     else if (p.kind === "message") out.push(`Message public ${p.text} on target;`);
     else if (p.kind === "condition") {

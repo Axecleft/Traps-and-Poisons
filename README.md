@@ -3,6 +3,16 @@ A collection of Traps, Poisons, and Diseases from the Dungeons and Dragons 3.5 S
 
 Changelog:
 
+v1.14.6.25:
+
+- **Ability drain drains.** Shadow Essence, Burnt Othur fumes and Ungol Dust (and the copies inside traps) now use D35E's `AbilityDrain` instead of ability damage, and so do drain poisons made with the Poison Creator. Reported by Gilgalad.
+- **Slimy Doom and Demon Fever:** the point of Constitution that becomes drain is drained (and taken off the damage). The *Diseased* buff no longer runs actions when turned on or off.
+- New **Drow Poison** consumable.
+- **Trap actions that didn't apply:** Power Word Stun affects its target (no save); the Blue, Indigo and Violet prismatic beams blind creatures of 8 HD or less (Indigo and Violet on the target); Sepia Snake Sigil and Tripping Chain were written in a case D35E doesn't read. Reported by Gilgalad.
+- **Compacting Room:** a *Start 4 round Timer* attack puts a 4-round timer on the trap that fires *Crushing Walls* when it runs out. Crushing Room's start action is now *Walls Start Moving*. Leftover timers removed from Burnt Othur, Crushing Room, Incendiary Cloud and Power Word Stun.
+- Token pictures fixed on four traps; *Panicked* is in the Conditions folder; Nitharit and Sassone describe their effects in the standard table.
+- Ships Axecleft's Tools 9.75: no more `InteractionLayer` deprecation warning at Foundry startup. Reported by Gilgalad.
+
 v1.14.6.24:
 
 - **One link installs the whole suite.** Every Axecleft module now recommends all the others (Gemstones, Armory, Curios, Traps, Adventurers and Minions, Hoard Editor, Printable Sheets, VooDoo and the Tools Suite manager), so installing any one of them offers to install the rest.
