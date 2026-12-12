@@ -12,7 +12,7 @@
  */
 
 /** Text in the world's language (Axecleft's Tools 8.2 language files: lang/<code>.json), else the English. {placeholders} are filled from data. */
-export const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+export const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
 /** A name or phrase from a pattern, in the world's language (Axecleft's Tools 8.3 grammar); { lang: "en" } for the English one. */
 export const N = (p, s = {}, o = {}) => globalThis.AxecleftTools?.compose?.(p, s, o) ?? String(p).replace(/\{(\w+)[^}]*\}/g, (m, k) => [s[k] ?? ""].flat().map((x) => x?.text ?? x).join(" ")).replace(/\s{2,}/g, " ").trim();
 /** A number in the world's language format. */
@@ -61,7 +61,11 @@ export function isMagicTrap(actorData, text) {
 /** "Market Price - 2,500 gp" in the notes (SRD sample traps; also "Prix du marché : 2 500 po", "Precio de mercado", "Preço de mercado"), or null. */
 export function marketPrice(actorData) {
   const t = plain(actorData?.system?.details?.notes?.value);
-  const i = t.search(/Market Price|Prix du march[ée]|Prix de vente|Precio de mercado|Precio de venta|Pre[çc]o de mercado|Pre[çc]o de venda/i);
+  // The usual words in English, French, Spanish and Portuguese, plus this world's own translation of "Market Price"
+  // (the "Market Price" line of the module's language file), so a translator's word is read too.
+  const own = globalThis.AxecleftTools?.t?.("Market Price", null, "traps-and-poisons");
+  const ownRe = own && own !== "Market Price" ? `|${own.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}` : "";
+  const i = t.search(new RegExp(`Market Price|Prix du march[ée]|Prix de vente|Precio de mercado|Precio de venta|Pre[çc]o de mercado|Pre[çc]o de venda${ownRe}`, "i"));
   if (i < 0) return null;
   const seg = t.slice(i, i + 240);
   const amount = (s) => num(String(s).trim().replace(/[\s.](?=\d{3}\b)/g, ","));

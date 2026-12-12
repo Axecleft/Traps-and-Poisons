@@ -8,7 +8,7 @@
  */
 
 /** Text in the world's language (Axecleft's Tools 8.2), else the English. Only for messages and the Customize window's labels: the stat lines stay English (they are parsed). */
-const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
 /** A choice's label in the world's language (lt: [text, data], else the English label). */
 export const choiceLabel = (o) => (o.lt ? t(o.lt[0], o.lt[1]) : t(o.label));
 

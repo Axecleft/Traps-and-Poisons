@@ -34,7 +34,7 @@
  * both the nonepic and the epic creation feat (plan.epicFeat, or the epic version of plan.feat), only while the shared Epic
  * items switch is on; time 1 day per 10,000 gp of base price (Axecleft house rule; reported, not enforced).
  */
-const AXECLEFT_CRAFTING_VERSION = 1.98; // 1.98: the window closes once a request is sent (the checks are rolled from the chat card), and a VooDoo phone shows its Chat; the end of a craft (finished, failed, materials ruined) is posted as a new chat line and a notification, not only on the request card higher up; 1.97: feat names as the world shows them (translated Feats compendium), the tab name on chat cards in the world's language, construction lines in French, Spanish or Portuguese (NLS, Coût … po + … PX, Prix … po), magic traps' costs (plan.days); 1.96: tours of the crafting tabs (Tour Management, and the window's ⋮ menu); 1.94: skill bonuses for estimates from D35E's source details (the total the sheet shows); 1.93: a check's progress can be counted in another coin (check.progress: cp, sp, gp or pp; trap kits' setting); 1.92: spell sources include a staff (power stone, dorje, psicrown); 1.9: text in the world's language (Axecleft's Tools 8.2 language files); 1.91: Foundry v11 (Tools 9 window, chat)
+const AXECLEFT_CRAFTING_VERSION = 2.0; // 2.0: a Craft check with weekly progress can be rolled at +10 DC to work faster (SRD Craft: decided before each check; the result is multiplied by the higher DC); 1.99: texts translated from this module's own language file first (Axecleft's Tools 9.78); 1.98: the window closes once a request is sent (the checks are rolled from the chat card), and a VooDoo phone shows its Chat; the end of a craft (finished, failed, materials ruined) is posted as a new chat line and a notification, not only on the request card higher up; 1.97: feat names as the world shows them (translated Feats compendium), the tab name on chat cards in the world's language, construction lines in French, Spanish or Portuguese (NLS, Coût … po + … PX, Prix … po), magic traps' costs (plan.days); 1.96: tours of the crafting tabs (Tour Management, and the window's ⋮ menu); 1.94: skill bonuses for estimates from D35E's source details (the total the sheet shows); 1.93: a check's progress can be counted in another coin (check.progress: cp, sp, gp or pp; trap kits' setting); 1.92: spell sources include a staff (power stone, dorje, psicrown); 1.9: text in the world's language (Axecleft's Tools 8.2 language files); 1.91: Foundry v11 (Tools 9 window, chat)
 const AXECLEFT_CRAFTING_HOST = (() => {
   try { return decodeURIComponent(new URL(import.meta.url).pathname).match(/\/modules\/([^/]+)\//)?.[1] ?? null; } catch (e) { return null; }
 })();
@@ -55,7 +55,7 @@ const AXECLEFT_CRAFTING_HOST = (() => {
   const normName = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
   const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   // Text in the world's language (Axecleft's Tools 8.2 language files), else the English
-  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
   const num = (n) => Number(n).toLocaleString(globalThis.AxecleftTools?.i18n?.lang && globalThis.AxecleftTools.i18n.lang !== "en" ? globalThis.AxecleftTools.i18n.lang : "en-US");
   const gp = (n) => t("{n} gp", { n: num(round2(n)) });
   /**
@@ -426,10 +426,12 @@ const AXECLEFT_CRAFTING_HOST = (() => {
     const hidden = r.rollMode === "blindroll";
     const results = (p.checks ?? []).map((c) => {
       const res = r.results?.[c.key];
+      const dc = dcOf(c, res);
       if (!res) return `<li>${esc(c.label)}: ${esc(c.skillLabel ?? "")} ${esc(t("DC {n} — not rolled yet", { n: c.dc }))}</li>`;
       const word = res.status === "passed" ? t("success") : res.status === "retry" ? t("failed by 4 or less: no progress, roll again") : res.status === "ruined" ? t("failed by 5 or more: half the raw materials ruined") : res.status === "lost" ? t("failed by 5 or more: the gp and XP are lost") : res.status === "waiting" ? t("rolled — the GM resolves it") : res.status;
-      const weeks = res.status === "passed" && c.price ? ` ${t("({n} weeks at this result)", { n: num(Math.round((c.price * coinsPerGp(c.progress)) / Math.max(1, res.total * c.dc) * 100) / 100) })}` : "";
-      return `<li ${hidden ? "data-gm-only" : ""}>${esc(c.label)}: ${esc(t("{total} vs DC {dc}", { total: res.total, dc: c.dc }))} — ${esc(word)}${esc(weeks)}${res.tries > 1 ? ` <small>${esc(t("(try {n})", { n: res.tries }))}</small>` : ""}</li>`;
+      const weeks = res.status === "passed" && c.price ? ` ${t("({n} weeks at this result)", { n: num(Math.round((c.price * coinsPerGp(c.progress)) / Math.max(1, res.total * dc) * 100) / 100) })}` : "";
+      const faster = res.hurry ? ` ${t("(+10 DC to work faster)")}` : "";
+      return `<li ${hidden ? "data-gm-only" : ""}>${esc(c.label)}: ${esc(t("{total} vs DC {dc}", { total: res.total, dc }))}${esc(faster)} — ${esc(word)}${esc(weeks)}${res.tries > 1 ? ` <small>${esc(t("(try {n})", { n: res.tries }))}</small>` : ""}</li>`;
     }).join("");
     const paid = r.paid ? `<div class="acr-sum">${esc(t("Spent: {cost}", { cost: r.paid.xp ? t("{gp} and {n} XP", { gp: gp(r.paid.gp ?? 0), n: num(r.paid.xp) }) : gp(r.paid.gp ?? 0) }))}${r.paid.extra ? esc(t("; {gp} more after ruined materials", { gp: gp(r.paid.extra) })) : ""}.</div>` : "";
     const buttons = [];
@@ -442,6 +444,8 @@ const AXECLEFT_CRAFTING_HOST = (() => {
         const res = r.results?.[c.key];
         if (res && res.status !== "retry") continue;
         buttons.push(`<button type="button" data-acr="roll" data-check="${esc(c.key)}" data-roller><i class="fas fa-dice-d20"></i> ${esc(t(res ? "Roll {skill} (DC {dc}) again" : "Roll {skill} (DC {dc})", { skill: c.skillLabel ?? c.label, dc: c.dc }))}</button>`);
+        // 2.0: SRD Craft — the crafter may add +10 to the DC before a check to make progress faster (check × the higher DC)
+        if (c.craft && c.price) buttons.push(`<button type="button" data-acr="roll" data-hurry="1" data-check="${esc(c.key)}" data-roller title="${esc(t("SRD: add +10 to the DC to work faster. Progress is the check result × the higher DC, but failing is likelier."))}"><i class="fas fa-forward"></i> ${esc(t("Roll {skill} at DC {dc} (+10, faster)", { skill: c.skillLabel ?? c.label, dc: c.dc + 10 }))}</button>`);
       }
       if (hidden && (p.checks ?? []).some((c) => r.results?.[c.key]?.status === "waiting")) buttons.push(`<button type="button" data-acr="resolve" data-gm-only><i class="fas fa-eye"></i> ${esc(t("Resolve the blind rolls"))}</button>`);
     }
@@ -551,9 +555,12 @@ const AXECLEFT_CRAFTING_HOST = (() => {
   }
 
   /** Apply a check result (SRD Craft: fail by 4 or less, no progress; by 5 or more, half the raw materials ruined). */
-  function outcome(c, total) {
-    if (total >= c.dc) return "passed";
-    const by = c.dc - total;
+  /** The DC a result was rolled against (2.0: +10 when the crafter chose to work faster). */
+  function dcOf(c, res) { return (Number(c.dc) || 0) + (res?.hurry ? 10 : 0); }
+  function outcome(c, total, hurry = false) {
+    const dc = dcOf(c, { hurry });
+    if (total >= dc) return "passed";
+    const by = dc - total;
     if (by <= 4) return "retry";
     return c.magic ? "lost" : "ruined";
   }
@@ -561,7 +568,7 @@ const AXECLEFT_CRAFTING_HOST = (() => {
     const p = r.plan;
     for (const c of p.checks ?? []) {
       const res = r.results?.[c.key];
-      if (res?.status === "waiting") res.status = outcome(c, res.total);
+      if (res?.status === "waiting") res.status = outcome(c, res.total, res.hurry);
     }
     const st = (p.checks ?? []).map((c) => r.results?.[c.key]?.status);
     if (st.includes("lost")) { r.state = "failed"; r.note = t("the Spellcraft check failed by 5 or more; the gp and XP spent are lost"); await saveRequest(message, r); return announce(message, r, actor); }
@@ -579,21 +586,22 @@ const AXECLEFT_CRAFTING_HOST = (() => {
     return saveRequest(message, r);
   }
 
-  async function rollCheck(message, key) {
+  async function rollCheck(message, key, hurry = false) {
     const r = foundry.utils.deepClone(reqOf(message));
     const actor = await actorOf(r);
     if (!r || r.state !== "rolling" || !actor) return;
     if (!canRoll(message, actor)) return ui.notifications.warn(t("Only the crafter's player (or the GM) can roll this check."));
     const c = (r.plan.checks ?? []).find((x) => x.key === key);
     if (!c) return;
-    const roll = await actor.rollSkill(c.rollId ?? (c.craft ? "crf" : c.skill), { target: c.dc, rollMode: r.rollMode });
+    hurry = !!(hurry && c.craft && c.price);
+    const roll = await actor.rollSkill(c.rollId ?? (c.craft ? "crf" : c.skill), { target: dcOf(c, { hurry }), rollMode: r.rollMode });
     const total = Number(roll?.total ?? roll?._total);
     if (!Number.isFinite(total)) return; // dialog closed
     if (!(roll?.dice?.length > 0) && /\b20\b/.test(String(roll?.formula ?? "")) && c.craft) {
       return ui.notifications.warn(t("You can't take 20 on a Craft check: failing costs materials. Roll or take 10."));
     }
     const prev = r.results[key];
-    r.results[key] = { total, tries: (prev?.tries ?? 0) + 1, status: "waiting", by: game.user.id };
+    r.results[key] = { total, tries: (prev?.tries ?? 0) + 1, status: "waiting", by: game.user.id, ...(hurry ? { hurry: true } : {}) };
     const fresh = foundry.utils.deepClone(reqOf(message)) ?? r; // keep other rolls made meanwhile
     fresh.results = { ...(fresh.results ?? {}), [key]: r.results[key] };
     if (fresh.rollMode === "blindroll" && !game.user.isGM) {
@@ -620,7 +628,7 @@ const AXECLEFT_CRAFTING_HOST = (() => {
         if (!game.user.isGM) return;
         return open({ kindId: r.kind, actor, values: r.values, message });
       case "roll":
-        return rollCheck(message, el.dataset.check);
+        return rollCheck(message, el.dataset.check, el.dataset.hurry === "1");
       case "resolve":
         if (!game.user.isGM) return;
         return applyResults(message, r, actor);
